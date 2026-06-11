@@ -1,0 +1,6 @@
+<Project>
+
+  <!-- Reuse the classic eShop central package versions verbatim (zero drift). -->
+  <Import Project="../classic/Directory.Packages.props" />
+
+</Project>
