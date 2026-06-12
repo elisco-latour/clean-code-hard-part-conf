@@ -36,7 +36,7 @@ public class ConnascenceDemoTests
         var repository = Substitute.For<IOrderRepository>();
         repository.UnitOfWork.SaveEntitiesAsync(Arg.Any<CancellationToken>()).Returns(true);
         var integrationEvents = Substitute.For<IOrderingIntegrationEventService>();
-        var logger = Substitute.For<ILogger<CreateOrderCommandHandler>>();
+        var logger = Substitute.For<ILogger<ProductionInterpreter>>();
 
         var plan = PlaceOrderWorkflow.Plan(OrderFor("user-9"));
         var production = new ProductionInterpreter(repository, integrationEvents, logger);

@@ -7,40 +7,24 @@ using eShop.Ordering.API.Application.Orders.Workflow;
 public class CreateOrderCommandHandler
     : IRequestHandler<CreateOrderCommand, bool>
 {
-    private readonly IOrderRepository _orderRepository;
-    private readonly IIdentityService _identityService;
-    private readonly IMediator _mediator;
-    private readonly IOrderingIntegrationEventService _orderingIntegrationEventService;
-    private readonly ILogger<CreateOrderCommandHandler> _logger;
+    private readonly IOrderIntentInterpreter _interpreter;
 
-    // Using DI to inject infrastructure persistence Repositories
-    public CreateOrderCommandHandler(IMediator mediator,
-        IOrderingIntegrationEventService orderingIntegrationEventService,
-        IOrderRepository orderRepository,
-        IIdentityService identityService,
-        ILogger<CreateOrderCommandHandler> logger)
+    // The handler depends ONLY on the seam. Which interpreter runs - production side effects,
+    // a dry-run simulation, an audit decorator, a future batch - is chosen at the composition
+    // root (the DI registration), never inside this method.
+    public CreateOrderCommandHandler(IOrderIntentInterpreter interpreter)
     {
-        _orderRepository = orderRepository ?? throw new ArgumentNullException(nameof(orderRepository));
-        _identityService = identityService ?? throw new ArgumentNullException(nameof(identityService));
-        _mediator = mediator ?? throw new ArgumentNullException(nameof(mediator));
-        _orderingIntegrationEventService = orderingIntegrationEventService ?? throw new ArgumentNullException(nameof(orderingIntegrationEventService));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _interpreter = interpreter ?? throw new ArgumentNullException(nameof(interpreter));
     }
 
     public async Task<bool> Handle(CreateOrderCommand message, CancellationToken cancellationToken)
     {
-        // THE SEAM (strangler fig in one method).
-        // 1) Compute the business intent as a pure, side-effect-free plan. No EF Core, no
-        //    event bus, no await - this is what becomes trivially testable without mocks.
+        // 1) Business intent as a pure, side-effect-free plan: no EF Core, no event bus, no await.
         var plan = PlaceOrderWorkflow.Plan(message);
 
-        // 2) Let a single interpreter decide HOW to execute that plan. Production runs the real
-        //    side effects (OrderStarted integration event + persistence) - behaviour is identical
-        //    to the original handler. Swap the interpreter and the SAME plan becomes a dry-run,
-        //    an audit, or a batch, with zero change to the business logic above.
-        var interpreter = new ProductionInterpreter(_orderRepository, _orderingIntegrationEventService, _logger);
-
-        return await interpreter.ExecuteAsync(plan, cancellationToken);
+        // 2) Execute it through the injected interpreter (the seam). Changing behaviour is a DI
+        //    registration change - never an edit to this logic.
+        return await _interpreter.ExecuteAsync(plan, cancellationToken);
     }
 }
 

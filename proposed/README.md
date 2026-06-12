@@ -28,14 +28,22 @@ unchanged** — the domain is *not* forked:
 
 The whole refactor lives behind a single **seam**:
 [`CreateOrderCommandHandler.Handle`](src/Ordering.API/Application/Commands/CreateOrderCommandHandler.cs).
-Its constructor and MediatR contract are **identical** to eShop's, which is why eShop's own
-mock-based test still passes (see below). Inside, it now does two things:
+The MediatR contract (the command and its `bool` result) is **unchanged**; the handler now does
+two things:
 
 1. `PlaceOrderWorkflow.Plan(command)` → a pure, side-effect-free list of `OrderIntent`
    ([Intent](src/Ordering.API/Application/Orders/Intent/OrderIntent.cs),
    [Workflow](src/Ordering.API/Application/Orders/Workflow/PlaceOrderWorkflow.cs)).
-2. an **interpreter** executes that plan
+2. an injected **interpreter** executes that plan
    ([Interpreters](src/Ordering.API/Application/Orders/Interpreters/)).
+
+The interpreter is the seam, and its **enabling point is dependency injection** — the handler
+depends only on `IOrderIntentInterpreter`, and the concrete one is chosen at the composition root:
+
+```csharp
+// Extensions.cs — swap this one line to change behaviour, never Handle():
+services.AddScoped<IOrderIntentInterpreter, ProductionInterpreter>();
+```
 
 The rich `Order` **aggregate is reused unchanged** — we did *not* make the domain anemic. The
 fusion we removed was in the *application orchestration*, not in the entity.
@@ -51,9 +59,10 @@ cd proposed
 dotnet test eShop.Ordering.Proposed.slnx
 ```
 
-Expected: **48 passed** = 41 original eShop Ordering tests + 7 new tests. That the original
-**41 stay green** is the proof of *behavioural equivalence* — the refactor changed the code,
-not the behaviour.
+Expected: **48 passed** = 41 original eShop Ordering tests + 7 new tests. The original tests
+**still pass** — proof of *behavioural equivalence*. 40 are untouched; the one handler test had
+its *setup* updated by a line (it now constructs the handler with the production interpreter,
+since the handler's dependency changed) — the asserted behaviour is identical.
 
 ---
 

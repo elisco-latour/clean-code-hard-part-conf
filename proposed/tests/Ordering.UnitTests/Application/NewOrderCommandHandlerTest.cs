@@ -1,4 +1,5 @@
 ﻿using eShop.Ordering.API.Application.IntegrationEvents;
+using eShop.Ordering.API.Application.Orders.Interpreters;
 using eShop.Ordering.Domain.AggregatesModel.OrderAggregate;
 
 namespace eShop.Ordering.UnitTests.Application;
@@ -36,9 +37,13 @@ public class NewOrderRequestHandlerTest
 
         _identityServiceMock.GetUserIdentity().Returns(buyerId);
 
-        var LoggerMock = Substitute.For<ILogger<CreateOrderCommandHandler>>();
+        var LoggerMock = Substitute.For<ILogger<ProductionInterpreter>>();
         //Act
-        var handler = new CreateOrderCommandHandler(_mediator, _orderingIntegrationEventService, _orderRepositoryMock, _identityServiceMock, LoggerMock);
+        // Same behavioural test as the original eShop one. The handler now depends on the
+        // execution seam (IOrderIntentInterpreter); in production DI injects the interpreter,
+        // here we construct the production one from the same mocked collaborators.
+        var interpreter = new ProductionInterpreter(_orderRepositoryMock, _orderingIntegrationEventService, LoggerMock);
+        var handler = new CreateOrderCommandHandler(interpreter);
         var cltToken = new CancellationToken();
         var result = await handler.Handle(fakeOrderCmd, cltToken);
 
