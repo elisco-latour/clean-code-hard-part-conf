@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using eShop.Ordering.API.Application.Orders.Interpreters;
 
 internal static class Extensions
 {
@@ -48,6 +49,12 @@ internal static class Extensions
         services.AddScoped<IBuyerRepository, BuyerRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IRequestManager, RequestManager>();
+
+        // The order workflow's execution seam (the "enabling point"). Swap THIS single line to
+        // change behaviour without touching CreateOrderCommandHandler, e.g. add an audit trail:
+        //   services.AddScoped<IOrderIntentInterpreter>(sp =>
+        //       new AuditInterpreter(ActivatorUtilities.CreateInstance<ProductionInterpreter>(sp)));
+        services.AddScoped<IOrderIntentInterpreter, ProductionInterpreter>();
     }
 
     private static void AddEventBusSubscriptions(this IEventBusBuilder eventBus)

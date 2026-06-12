@@ -11,12 +11,12 @@ public sealed class ProductionInterpreter : IOrderIntentInterpreter
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IOrderingIntegrationEventService _integrationEvents;
-    private readonly ILogger _logger;
+    private readonly ILogger<ProductionInterpreter> _logger;
 
     public ProductionInterpreter(
         IOrderRepository orderRepository,
         IOrderingIntegrationEventService integrationEvents,
-        ILogger logger)
+        ILogger<ProductionInterpreter> logger)
     {
         _orderRepository = orderRepository;
         _integrationEvents = integrationEvents;
