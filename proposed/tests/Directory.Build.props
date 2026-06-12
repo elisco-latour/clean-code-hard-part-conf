@@ -1,0 +1,6 @@
+<Project>
+
+  <!-- Reuse the classic eShop test settings (MSTest runner config, etc.). -->
+  <Import Project="../../classic/tests/Directory.Build.props" />
+
+</Project>

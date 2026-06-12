@@ -1,0 +1,7 @@
+<Project>
+
+  <!-- Reuse the classic eShop build settings verbatim (zero drift) so the
+       proposed slice compiles under the exact same rules (TreatWarningsAsErrors, etc.). -->
+  <Import Project="../classic/Directory.Build.props" />
+
+</Project>
