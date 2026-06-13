@@ -56,7 +56,7 @@ await interpreter.ExecuteAsync(plan, ct);   // Production · Simulation (dry-run
 ```
 
 Crucially, the **rich domain model is preserved** — this is *not* an anemic model. The fusion we
-remove is in the *application orchestration*, never in the entity. (This "instructions + an
+remove is in the *application orchestration*, not in the entity. (This "instructions + an
 interpreter" shape is a long-standing idea in programming — sometimes called *programs as data* —
 but you don't need any of that vocabulary to use it.)
 
